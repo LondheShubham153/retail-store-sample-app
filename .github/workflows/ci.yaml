@@ -1,0 +1,9 @@
+name: CI pipeline
+
+on: 
+    push: 
+        branches: [practice-branch]
+
+jobs:
+    code-quality:
+        uses: ./.github/workflows/code-quality.yaml
