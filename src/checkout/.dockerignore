@@ -2,7 +2,6 @@ Dockerfile
 .dockerignore
 docker-compose.yml
 .gitignore
-chart
 scripts
 dist
 node_modules
