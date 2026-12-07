@@ -82,11 +82,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: 'yarn'
-          cache-dependency-path: src/checkout/yarn.lock
+
+      - name: Ensure Yarn is installed
+        if: steps.filter.outputs.node == 'true'
+        run: command -v yarn >/dev/null 2>&1 || npm install -g yarn@1
+
+      - name: Cache dependencies (checkout)
+        id: checkout-cache
+        if: steps.filter.outputs.node == 'true'
+        uses: actions/cache@v4
+        with:
+          path: src/checkout/node_modules
+          key: ${{ runner.os }}-node24-checkout-${{ hashFiles('src/checkout/yarn.lock') }}
 
       - name: Install dependencies (checkout)
-        if: steps.filter.outputs.node == 'true'
+        if: steps.filter.outputs.node == 'true' && steps.checkout-cache.outputs.cache-hit != 'true'
         working-directory: src/checkout
         run: yarn install --frozen-lockfile
 
