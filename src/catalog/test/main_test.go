@@ -58,7 +58,9 @@ func TestMain(m *testing.M) {
 	gin.SetMode(gin.TestMode)
 	exitCode := m.Run()
 
-	container.Terminate(ctx)
+	if err := container.Terminate(ctx); err != nil {
+		log.Printf("failed to terminate container: %v", err)
+	}
 	os.Exit(exitCode)
 }
 
