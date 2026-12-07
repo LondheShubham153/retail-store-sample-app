@@ -1,5 +1,9 @@
 Dockerfile
 .dockerignore
 docker-compose.yml
+.git
 .gitignore
 scripts
+*.md
+openapi.yml
+project.json

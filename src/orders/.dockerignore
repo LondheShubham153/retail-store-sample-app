@@ -1,7 +1,15 @@
 Dockerfile
 .dockerignore
 docker-compose.yml
+.git
 .gitignore
+.idea
+.mvn
+mvnw
+mvnw.cmd
+events
 scripts
 target
-.idea
+*.md
+openapi.yml
+project.json

@@ -1,7 +1,16 @@
 Dockerfile
 .dockerignore
 docker-compose.yml
+.git
 .gitignore
+.env
+.prettierrc
+eslint.config.mjs
 scripts
 dist
 node_modules
+coverage
+test
+*.md
+openapi.yml
+project.json
