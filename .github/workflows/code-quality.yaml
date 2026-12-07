@@ -18,6 +18,12 @@ jobs:
     name: Code Quality Scan
     runs-on: self-hosted
     steps:
+      - name: Clean up stale Super-Linter output
+        run: |
+          if [ -d "${{ github.workspace }}/super-linter-output" ]; then
+            docker run --rm -v "${{ github.workspace }}:/workspace" alpine rm -rf /workspace/super-linter-output
+          fi
+
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
