@@ -9,65 +9,77 @@ on:
         type: string
         default: practice-branch
 
+permissions:
+  contents: read
+  statuses: write
+
 jobs:
-  java-lint:
-    name: Java Lint (${{ matrix.folders }})
+  code-quality-scan:
+    name: Code Quality Scan
     runs-on: self-hosted
-    strategy:
-      fail-fast: false
-      matrix:
-        folders: [cart, orders, ui]
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Lint Java Service
-        uses: super-linter/super-linter@v7
+      - name: Detect changed services
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            java:
+              - 'src/cart/**'
+              - 'src/orders/**'
+              - 'src/ui/**'
+              - '.github/workflows/code-quality.yaml'
+            go:
+              - 'src/catalog/**'
+              - '.github/workflows/code-quality.yaml'
+            node:
+              - 'src/checkout/**'
+              - '.github/workflows/code-quality.yaml'
+
+      - name: Lint Java services (cart, orders, ui)
+        if: steps.filter.outputs.java == 'true'
+        uses: super-linter/super-linter/slim@v7
         env:
           DEFAULT_BRANCH: ${{ inputs.default-branch }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VALIDATE_JAVA: true
-          FILTER_REGEX_INCLUDE: .*src/${{ matrix.folders }}/.*
+          FILTER_REGEX_INCLUDE: .*src/(cart|orders|ui)/.*
 
-  go-lint:
-    name: Go Lint (catalog)
-    runs-on: self-hosted
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
+      - name: Clean up Super-Linter output
+        if: always() && steps.filter.outputs.java == 'true'
+        run: docker run --rm -v "${{ github.workspace }}:/workspace" alpine rm -rf /workspace/super-linter-output
 
       - name: Setup Go
+        if: steps.filter.outputs.go == 'true'
         uses: actions/setup-go@v6
         with:
           go-version-file: src/catalog/go.mod
           cache-dependency-path: src/catalog/go.sum
 
-      - name: Run golangci-lint
+      - name: Run golangci-lint (catalog)
+        if: steps.filter.outputs.go == 'true'
         uses: golangci/golangci-lint-action@v9.3.0
         with:
           working-directory: src/catalog
 
-  node-lint:
-    name: Node Lint (checkout)
-    runs-on: self-hosted
-    defaults:
-      run:
-        working-directory: src/checkout
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
       - name: Setup Node.js
+        if: steps.filter.outputs.node == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: 'yarn'
           cache-dependency-path: src/checkout/yarn.lock
 
-      - name: Install dependencies
+      - name: Install dependencies (checkout)
+        if: steps.filter.outputs.node == 'true'
+        working-directory: src/checkout
         run: yarn install --frozen-lockfile
 
-      - name: Run Linter for Checkout
+      - name: Run Linter (checkout)
+        if: steps.filter.outputs.node == 'true'
+        working-directory: src/checkout
         run: yarn lint

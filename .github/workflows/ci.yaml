@@ -1,9 +1,17 @@
 name: CI pipeline
 
-on: 
-    push: 
-        branches: [practice-branch]
+on:
+  push:
+    branches: [practice-branch]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  statuses: write
 
 jobs:
-    code-quality:
-        uses: ./.github/workflows/code-quality.yaml
+  code-quality:
+    uses: ./.github/workflows/code-quality.yaml
