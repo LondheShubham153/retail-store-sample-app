@@ -42,7 +42,7 @@ jobs:
 
       - name: Setup Java
         if: steps.filter.outputs.cart == 'true' || steps.filter.outputs.orders == 'true' || steps.filter.outputs.ui == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -79,9 +79,10 @@ jobs:
 
       - name: Setup Node.js
         if: steps.filter.outputs.node == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '24'
+          package-manager-cache: false
 
       - name: Ensure Yarn is installed
         if: steps.filter.outputs.node == 'true'
@@ -90,7 +91,7 @@ jobs:
       - name: Cache dependencies (checkout)
         id: checkout-cache
         if: steps.filter.outputs.node == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: src/checkout/node_modules
           key: ${{ runner.os }}-node24-checkout-${{ hashFiles('src/checkout/yarn.lock') }}
