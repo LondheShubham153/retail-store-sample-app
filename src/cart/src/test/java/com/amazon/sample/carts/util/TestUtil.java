@@ -19,15 +19,16 @@
 package com.amazon.sample.carts.util;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
+import tools.jackson.databind.json.JsonMapper;
 
 public class TestUtil {
 
-  public static byte[] convertObjectToJsonBytes(Object object)
-    throws IOException {
-    ObjectMapper mapper = new ObjectMapper();
-    mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
+  public static byte[] convertObjectToJsonBytes(Object object) {
+    JsonMapper mapper = JsonMapper.builder()
+      .changeDefaultPropertyInclusion(incl ->
+        incl.withValueInclusion(JsonInclude.Include.NON_NULL)
+      )
+      .build();
     return mapper.writeValueAsBytes(object);
   }
 }
