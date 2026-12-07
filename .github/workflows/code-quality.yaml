@@ -2,28 +2,15 @@ name: code-quality-scan
 
 on:
   workflow_call:
-    inputs:
-      default-branch:
-        description: Default branch for Super-Linter comparison
-        required: false
-        type: string
-        default: practice-branch
 
 permissions:
   contents: read
-  statuses: write
 
 jobs:
   code-quality-scan:
     name: Code Quality Scan
     runs-on: self-hosted
     steps:
-      - name: Clean up stale Super-Linter output
-        run: |
-          if [ -d "${{ github.workspace }}/super-linter-output" ]; then
-            docker run --rm -v "${{ github.workspace }}:/workspace" alpine rm -rf /workspace/super-linter-output
-          fi
-
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
@@ -34,10 +21,17 @@ jobs:
         uses: dorny/paths-filter@v4
         with:
           filters: |
-            java:
+            cart:
               - 'src/cart/**'
+              - 'src/misc/style/java/checkstyle.xml'
+              - '.github/workflows/code-quality.yaml'
+            orders:
               - 'src/orders/**'
+              - 'src/misc/style/java/checkstyle.xml'
+              - '.github/workflows/code-quality.yaml'
+            ui:
               - 'src/ui/**'
+              - 'src/misc/style/java/checkstyle.xml'
               - '.github/workflows/code-quality.yaml'
             go:
               - 'src/catalog/**'
@@ -46,18 +40,29 @@ jobs:
               - 'src/checkout/**'
               - '.github/workflows/code-quality.yaml'
 
-      - name: Lint Java services (cart, orders, ui)
-        if: steps.filter.outputs.java == 'true'
-        uses: super-linter/super-linter/slim@v7
-        env:
-          DEFAULT_BRANCH: ${{ inputs.default-branch }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VALIDATE_JAVA: true
-          FILTER_REGEX_INCLUDE: .*src/(cart|orders|ui)/.*
+      - name: Setup Java
+        if: steps.filter.outputs.cart == 'true' || steps.filter.outputs.orders == 'true' || steps.filter.outputs.ui == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: 'src/*/pom.xml'
 
-      - name: Clean up Super-Linter output
-        if: always() && steps.filter.outputs.java == 'true'
-        run: docker run --rm -v "${{ github.workspace }}:/workspace" alpine rm -rf /workspace/super-linter-output
+      - name: Run Checkstyle (cart)
+        if: steps.filter.outputs.cart == 'true'
+        working-directory: src/cart
+        run: ./mvnw --no-transfer-progress checkstyle:check
+
+      - name: Run Checkstyle (orders)
+        if: steps.filter.outputs.orders == 'true'
+        working-directory: src/orders
+        run: ./mvnw --no-transfer-progress checkstyle:check
+
+      - name: Run Checkstyle (ui)
+        if: steps.filter.outputs.ui == 'true'
+        working-directory: src/ui
+        run: ./mvnw --no-transfer-progress checkstyle:check
 
       - name: Setup Go
         if: steps.filter.outputs.go == 'true'
