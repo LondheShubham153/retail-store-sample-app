@@ -1,0 +1,85 @@
+name: dependency-scan
+
+on:
+  workflow_call:
+    secrets:
+      NVD_API_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-scan:
+    name: Dependency Scan
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: 'src/*/pom.xml'
+
+      - name: Dependency Check (cart)
+        working-directory: src/cart
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: ./mvnw --no-transfer-progress dependency-check:check
+
+      - name: Dependency Check (orders)
+        working-directory: src/orders
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: ./mvnw --no-transfer-progress dependency-check:check
+
+      - name: Dependency Check (ui)
+        working-directory: src/ui
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: ./mvnw --no-transfer-progress dependency-check:check
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: src/catalog/go.mod
+          cache-dependency-path: src/catalog/go.sum
+
+      - name: Govulncheck (catalog)
+        working-directory: src/catalog
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          mkdir -p reports
+          "$(go env GOPATH)/bin/govulncheck" ./... | tee reports/catalog-govulncheck.txt
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Ensure Yarn is installed
+        run: command -v yarn >/dev/null 2>&1 || npm install -g yarn@1
+
+      - name: Yarn audit (checkout)
+        working-directory: src/checkout
+        run: |
+          mkdir -p reports
+          yarn audit | tee reports/checkout-yarn-audit.txt
+
+      - name: Upload scan reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: dependency-scan-reports
+          path: |
+            src/cart/target/dependency-check-report.html
+            src/orders/target/dependency-check-report.html
+            src/ui/target/dependency-check-report.html
+            src/catalog/reports/catalog-govulncheck.txt
+            src/checkout/reports/checkout-yarn-audit.txt
+          if-no-files-found: ignore

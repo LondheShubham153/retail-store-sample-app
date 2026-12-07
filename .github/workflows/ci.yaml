@@ -17,3 +17,7 @@ jobs:
     uses: ./.github/workflows/code-quality.yaml
   secret-scanning:
     uses: ./.github/workflows/secret-scan.yaml
+    secrets: inherit
+  dependency-scan:
+    uses: ./.github/workflows/dependency-scan.yaml
+    secrets: inherit
