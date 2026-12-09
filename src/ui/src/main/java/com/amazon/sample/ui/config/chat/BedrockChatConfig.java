@@ -19,9 +19,9 @@
 package com.amazon.sample.ui.config.chat;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.bedrock.converse.BedrockChatOptions;
 import org.springframework.ai.bedrock.converse.BedrockProxyChatModel;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.bedrock.converse.BedrockChatOptions;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -55,7 +55,7 @@ public class BedrockChatConfig {
     var chatModel = BedrockProxyChatModel.builder()
       .credentialsProvider(DefaultCredentialsProvider.create())
       .region(Region.of(bedrockProperties.getRegion()))
-      .defaultOptions(modelOptions)
+      .options(modelOptions)
       .build();
 
     return ChatClient.create(chatModel);

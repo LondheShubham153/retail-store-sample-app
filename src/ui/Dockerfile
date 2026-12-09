@@ -13,6 +13,7 @@ RUN mvn --batch-mode --no-transfer-progress -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
 
+ARG APK_CACHE_BUST=1
 # Patch all Alpine OS packages and create a dedicated non-root user
 RUN apk upgrade --no-cache && \
     addgroup -S -g 10001 appgroup && \

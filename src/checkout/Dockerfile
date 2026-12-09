@@ -19,6 +19,7 @@ RUN yarn install --frozen-lockfile --production && yarn cache clean
 
 FROM node:24-alpine
 
+ARG APK_CACHE_BUST=1
 # Patch OS packages, remove unneeded package managers (npm/yarn) to shrink CVE surface,
 # and create a dedicated non-root user
 RUN apk upgrade --no-cache && \

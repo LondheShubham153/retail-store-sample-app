@@ -29,15 +29,16 @@ import org.springframework.amqp.rabbit.annotation.RabbitListenerConfigurer;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.listener.RabbitListenerEndpointRegistrar;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration;
+import org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
-import org.springframework.messaging.converter.MappingJackson2MessageConverter;
+import org.springframework.messaging.converter.MessageConverter;
 import org.springframework.messaging.handler.annotation.support.DefaultMessageHandlerMethodFactory;
 import org.springframework.messaging.handler.annotation.support.MessageHandlerMethodFactory;
 
@@ -49,9 +50,8 @@ import org.springframework.messaging.handler.annotation.support.MessageHandlerMe
   name = "provider",
   havingValue = "rabbitmq"
 )
-public class RabbitMQMessagingConfig
-  extends RabbitAutoConfiguration
-  implements RabbitListenerConfigurer {
+@Import(RabbitAutoConfiguration.class)
+public class RabbitMQMessagingConfig implements RabbitListenerConfigurer {
 
   @Autowired
   private RabbitMQProperties properties;
@@ -97,8 +97,8 @@ public class RabbitMQMessagingConfig
   }
 
   @Bean
-  public Jackson2JsonMessageConverter producerJackson2MessageConverter() {
-    return new Jackson2JsonMessageConverter();
+  public JacksonJsonMessageConverter producerJackson2MessageConverter() {
+    return new JacksonJsonMessageConverter();
   }
 
   // =======
@@ -121,7 +121,7 @@ public class RabbitMQMessagingConfig
   }
 
   @Bean
-  public MappingJackson2MessageConverter consumerJackson2MessageConverter() {
-    return new MappingJackson2MessageConverter();
+  public MessageConverter consumerJackson2MessageConverter() {
+    return new org.springframework.messaging.converter.JacksonJsonMessageConverter();
   }
 }
