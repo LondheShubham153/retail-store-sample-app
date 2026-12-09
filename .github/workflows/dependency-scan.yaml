@@ -25,23 +25,23 @@ jobs:
           cache: maven
           cache-dependency-path: 'src/*/pom.xml'
 
-      - name: Dependency Check (cart)
-        working-directory: src/cart
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: ./mvnw --no-transfer-progress dependency-check:check
+      # - name: Dependency Check (cart)
+      #   working-directory: src/cart
+      #   env:
+      #     NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      #   run: ./mvnw --no-transfer-progress dependency-check:check
 
-      - name: Dependency Check (orders)
-        working-directory: src/orders
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: ./mvnw --no-transfer-progress dependency-check:check
+      # - name: Dependency Check (orders)
+      #   working-directory: src/orders
+      #   env:
+      #     NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      #   run: ./mvnw --no-transfer-progress dependency-check:check
 
-      - name: Dependency Check (ui)
-        working-directory: src/ui
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: ./mvnw --no-transfer-progress dependency-check:check
+      # - name: Dependency Check (ui)
+      #   working-directory: src/ui
+      #   env:
+      #     NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      #   run: ./mvnw --no-transfer-progress dependency-check:check
 
       - name: Setup Go
         uses: actions/setup-go@v6

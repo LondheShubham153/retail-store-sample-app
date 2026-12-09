@@ -1,0 +1,3 @@
+ignored:
+  # Alpine repositories drop older package versions, making apk version pinning brittle
+  - DL3018

@@ -1,33 +1,43 @@
 name: docker-scan
 
-on: 
-    workflow_call: 
+on:
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
-    docker-scan:
-        runs-on: self-hosted
-        strategy:
-          matrix:
-            microservices: [cart,catalog,checkout,orders,ui]
-        steps:
-          - name: Checkout
-            uses: actions/checkout@v7.0.1
-          - name: Docker file linting
-            uses: hadolint/hadolint-action@v3.1.0
-            with:
-              dockerfile: ${{ matrix.microservices }}/Dockerfile
-          - name: Docker Build
-            run: docker build -t retail-store-app-${{ matrix.microservices }}:${{ github.sha }} .
-            working-directory: ${{ matrix.microservices }}
+  docker-scan:
+    name: Docker Scan
+    runs-on: self-hosted
+    strategy:
+      fail-fast: false
+      matrix:
+        microservices: [cart, catalog, checkout, orders, ui]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
 
-          - name: Run Trivy vulnerability scanner
-            uses: aquasecurity/trivy-action@v0.36.0
-            with:
-              image-ref: 'retail-store-app-${{ matrix.microservices }}:${{ github.sha }}'
-              format: 'table'
-              exit-code: '1'
-              ignore-unfixed: true
-              vuln-type: 'os,library'
-              severity: 'CRITICAL,HIGH'
+      - name: Dockerfile linting
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: src/${{ matrix.microservices }}/Dockerfile
+          config: .hadolint.yaml
 
-          
+      - name: Docker Build
+        working-directory: src/${{ matrix.microservices }}
+        run: docker build -t retail-store-app-${{ matrix.microservices }}:${{ github.sha }} .
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: 'retail-store-app-${{ matrix.microservices }}:${{ github.sha }}'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Clean up built image
+        if: always()
+        run: docker rmi retail-store-app-${{ matrix.microservices }}:${{ github.sha }} || true
