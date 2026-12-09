@@ -48,6 +48,15 @@ jobs:
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
+          output: 'trivy-result-${{ matrix.microservices }}.txt'
+
+      - name: Upload Trivy report
+        uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: trivy-vulnerability-report-${{ matrix.microservices }}
+          path: trivy-result-${{ matrix.microservices }}.txt
+          if-no-files-found: ignore
 
       - name: Clean up built image
         if: always()
