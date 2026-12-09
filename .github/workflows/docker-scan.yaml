@@ -37,7 +37,7 @@ jobs:
 
       - name: Docker Build
         working-directory: src/${{ matrix.microservices }}
-        run: docker build -t retail-store-app-${{ matrix.microservices }}:${{ github.sha }} .
+        run: docker build --pull -t retail-store-app-${{ matrix.microservices }}:${{ github.sha }} .
 
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@v0.36.0

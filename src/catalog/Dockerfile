@@ -16,7 +16,7 @@ COPY . .
 
 RUN CGO_ENABLED=1 GOOS=linux go build -trimpath -ldflags="-s -w" -o /app/server .
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 RUN apk upgrade --no-cache && \
     apk add --no-cache ca-certificates && \
