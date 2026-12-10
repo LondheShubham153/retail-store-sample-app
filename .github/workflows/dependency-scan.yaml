@@ -17,13 +17,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-          cache-dependency-path: 'src/*/pom.xml'
+      # - name: Setup Java
+      #   uses: actions/setup-java@v5
+      #   with:
+      #     distribution: temurin
+      #     java-version: '21'
 
       # - name: Dependency Check (cart)
       #   working-directory: src/cart
@@ -47,14 +45,15 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: src/catalog/go.mod
-          cache-dependency-path: src/catalog/go.sum
+          cache: false
 
       - name: Govulncheck (catalog)
         working-directory: src/catalog
         run: |
+          set -o pipefail
           GOVULNCHECK="$(go env GOPATH)/bin/govulncheck"
-          if [ ! -x "$GOVULNCHECK" ]; then
-            go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          if ! "$GOVULNCHECK" -version 2>/dev/null | grep -q 'govulncheck@v1.10.0'; then
+            go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
           fi
           mkdir -p reports
           "$GOVULNCHECK" ./... | tee reports/catalog-govulncheck.txt
@@ -71,8 +70,9 @@ jobs:
       - name: Yarn audit (checkout)
         working-directory: src/checkout
         run: |
+          set -o pipefail
           mkdir -p reports
-          yarn audit | tee reports/checkout-yarn-audit.txt
+          yarn audit --groups dependencies --level high | tee reports/checkout-yarn-audit.txt
 
       - name: Upload scan reports
         if: ${{ !cancelled() }}

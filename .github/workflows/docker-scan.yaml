@@ -52,6 +52,18 @@ jobs:
           APK_CACHE_BUST="$(date -u +%Y-%m-%d)"
           docker build --pull --build-arg "APK_CACHE_BUST=${APK_CACHE_BUST}" -t "retail-store-app-${{ matrix.microservices }}:${{ github.sha }}" .
 
+      - name: Check existing Trivy binary
+        id: trivy-check
+        run: |
+          if [ -x "$HOME/.local/bin/trivy-bin/trivy" ]; then
+            echo "$HOME/.local/bin/trivy-bin" >> "$GITHUB_PATH"
+            echo "installed=true" >> "$GITHUB_OUTPUT"
+          elif command -v trivy >/dev/null 2>&1; then
+            echo "installed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "installed=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -61,6 +73,8 @@ jobs:
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
+          cache: false
+          skip-setup-trivy: ${{ steps.trivy-check.outputs.installed == 'true' }}
           cache-dir: '${{ runner.tool_cache }}/trivy-cache'
           output: 'trivy-result-${{ matrix.microservices }}.txt'
 

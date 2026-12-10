@@ -46,8 +46,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-          cache-dependency-path: 'src/*/pom.xml'
 
       - name: Run Checkstyle (cart)
         if: steps.filter.outputs.cart == 'true'
@@ -69,7 +67,7 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version-file: src/catalog/go.mod
-          cache-dependency-path: src/catalog/go.sum
+          cache: false
 
       - name: Run golangci-lint (catalog)
         if: steps.filter.outputs.go == 'true'

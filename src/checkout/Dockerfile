@@ -6,7 +6,7 @@ WORKDIR /workspace
 
 COPY package.json yarn.lock ./
 # hadolint ignore=DL3060
-RUN --mount=type=cache,target=/root/.yarn-cache \
+RUN --mount=type=cache,target=/root/.yarn-cache,sharing=locked \
     yarn install --frozen-lockfile --cache-folder /root/.yarn-cache
 
 COPY . .
@@ -18,7 +18,7 @@ WORKDIR /workspace
 
 COPY package.json yarn.lock ./
 # hadolint ignore=DL3060
-RUN --mount=type=cache,target=/root/.yarn-cache \
+RUN --mount=type=cache,target=/root/.yarn-cache,sharing=locked \
     yarn install --frozen-lockfile --production --cache-folder /root/.yarn-cache
 
 FROM node:24-alpine
