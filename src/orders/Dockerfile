@@ -4,12 +4,10 @@ FROM maven:3.9.9-eclipse-temurin-21-alpine AS build
 
 WORKDIR /workspace
 
-# Cache dependencies before copying source code
 COPY pom.xml ./
-RUN mvn --batch-mode --no-transfer-progress dependency:go-offline
-
 COPY src/ src/
-RUN mvn --batch-mode --no-transfer-progress -DskipTests package
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn --batch-mode --no-transfer-progress -T 1C -DskipTests package
 
 FROM eclipse-temurin:21-jre-alpine
 

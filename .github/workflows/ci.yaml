@@ -12,6 +12,43 @@ permissions:
   statuses: write
 
 jobs:
+  detect-changes:
+    name: Detect Changed Services
+    runs-on: self-hosted
+    outputs:
+      services: ${{ steps.filter.outputs.changes }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed services
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            cart:
+              - 'src/cart/**'
+              - '.github/workflows/docker-scan.yaml'
+              - '.hadolint.yaml'
+            catalog:
+              - 'src/catalog/**'
+              - '.github/workflows/docker-scan.yaml'
+              - '.hadolint.yaml'
+            checkout:
+              - 'src/checkout/**'
+              - '.github/workflows/docker-scan.yaml'
+              - '.hadolint.yaml'
+            orders:
+              - 'src/orders/**'
+              - '.github/workflows/docker-scan.yaml'
+              - '.hadolint.yaml'
+            ui:
+              - 'src/ui/**'
+              - '.github/workflows/docker-scan.yaml'
+              - '.hadolint.yaml'
+
   code-quality:
     uses: ./.github/workflows/code-quality.yaml
   secret-scanning:
@@ -24,8 +61,10 @@ jobs:
     uses: ./.github/workflows/sonarqube-scan.yaml
     secrets: inherit
   docker-build-and-push:
-    needs: [code-quality, secret-scanning, dependency-scan, sonar-scan]
+    needs: [detect-changes, code-quality, secret-scanning, dependency-scan, sonar-scan]
+    if: success() && needs.detect-changes.outputs.services != '[]'
     uses: ./.github/workflows/docker-scan.yaml
     with:
       push: true
+      services: ${{ needs.detect-changes.outputs.services }}
     secrets: inherit

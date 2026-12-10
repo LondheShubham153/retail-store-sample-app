@@ -7,6 +7,10 @@ on:
         type: boolean
         required: false
         default: false
+      services:
+        type: string
+        required: false
+        default: '["cart","catalog","checkout","orders","ui"]'
     secrets:
       DOCKERHUB_USERNAME:
         required: true
@@ -23,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        microservices: [cart, catalog, checkout, orders, ui]
+        microservices: ${{ fromJson(inputs.services) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -42,7 +46,11 @@ jobs:
 
       - name: Docker Build
         working-directory: src/${{ matrix.microservices }}
-        run: docker build --pull --build-arg APK_CACHE_BUST=${{ github.run_id }} -t retail-store-app-${{ matrix.microservices }}:${{ github.sha }} .
+        env:
+          DOCKER_BUILDKIT: '1'
+        run: |
+          APK_CACHE_BUST="$(date -u +%Y-%m-%d)"
+          docker build --pull --build-arg "APK_CACHE_BUST=${APK_CACHE_BUST}" -t "retail-store-app-${{ matrix.microservices }}:${{ github.sha }}" .
 
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@v0.36.0
@@ -53,6 +61,7 @@ jobs:
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'CRITICAL,HIGH'
+          cache-dir: '${{ runner.tool_cache }}/trivy-cache'
           output: 'trivy-result-${{ matrix.microservices }}.txt'
 
       - name: Upload Trivy report

@@ -52,9 +52,12 @@ jobs:
       - name: Govulncheck (catalog)
         working-directory: src/catalog
         run: |
-          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          GOVULNCHECK="$(go env GOPATH)/bin/govulncheck"
+          if [ ! -x "$GOVULNCHECK" ]; then
+            go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          fi
           mkdir -p reports
-          "$(go env GOPATH)/bin/govulncheck" ./... | tee reports/catalog-govulncheck.txt
+          "$GOVULNCHECK" ./... | tee reports/catalog-govulncheck.txt
 
       - name: Setup Node.js
         uses: actions/setup-node@v6

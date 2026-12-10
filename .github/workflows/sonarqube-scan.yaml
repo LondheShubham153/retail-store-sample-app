@@ -29,9 +29,16 @@ jobs:
 
       - name: Compile Java services
         run: |
+          pids=()
           for service in cart orders ui; do
-            (cd "src/$service" && ./mvnw --no-transfer-progress compile)
+            (cd "src/$service" && ./mvnw --batch-mode --no-transfer-progress -T 1C -Daether.syncContext.named.factory=file-lock compile) &
+            pids+=($!)
           done
+          status=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || status=1
+          done
+          exit "$status"
 
       - name: SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@v8.5.1
