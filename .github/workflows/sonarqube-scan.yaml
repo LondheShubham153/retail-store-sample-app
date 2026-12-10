@@ -31,7 +31,7 @@ jobs:
         run: |
           pids=()
           for service in cart orders ui; do
-            (cd "src/$service" && ./mvnw --batch-mode --no-transfer-progress -T 1C -Daether.syncContext.named.factory=file-lock compile) &
+            (cd "src/$service" && ./mvnw --batch-mode --no-transfer-progress -T 1C -Daether.syncContext.named.factory=file-lock -Daether.syncContext.named.nameMapper=file-gav compile) &
             pids+=($!)
           done
           status=0
