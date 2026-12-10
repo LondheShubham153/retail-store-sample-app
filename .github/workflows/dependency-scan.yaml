@@ -70,9 +70,15 @@ jobs:
       - name: Yarn audit (checkout)
         working-directory: src/checkout
         run: |
-          set -o pipefail
           mkdir -p reports
+          set +e
           yarn audit --groups dependencies --level high | tee reports/checkout-yarn-audit.txt
+          EXIT_CODE=${PIPESTATUS[0]}
+          set -e
+          # Yarn v1 exit code is a bitmask: 1=info, 2=low, 4=moderate, 8=high, 16=critical
+          if (( (EXIT_CODE & 24) != 0 )); then
+            exit "$EXIT_CODE"
+          fi
 
       - name: Upload scan reports
         if: ${{ !cancelled() }}
