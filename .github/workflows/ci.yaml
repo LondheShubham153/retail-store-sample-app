@@ -3,6 +3,7 @@ name: CI pipeline
 on:
   push:
     branches: [practice-branch]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -16,53 +17,174 @@ jobs:
     name: Detect Changed Services
     runs-on: self-hosted
     outputs:
-      services: ${{ steps.filter.outputs.changes }}
+      services: ${{ steps.resolve.outputs.services }}
+      run_code_quality: ${{ steps.resolve.outputs.run_code_quality }}
+      cq_cart: ${{ steps.resolve.outputs.cq_cart }}
+      cq_orders: ${{ steps.resolve.outputs.cq_orders }}
+      cq_ui: ${{ steps.resolve.outputs.cq_ui }}
+      cq_catalog: ${{ steps.resolve.outputs.cq_catalog }}
+      cq_checkout: ${{ steps.resolve.outputs.cq_checkout }}
+      run_dependency_scan: ${{ steps.resolve.outputs.run_dependency_scan }}
+      dep_catalog: ${{ steps.resolve.outputs.dep_catalog }}
+      dep_checkout: ${{ steps.resolve.outputs.dep_checkout }}
+      run_sonar: ${{ steps.resolve.outputs.run_sonar }}
     steps:
       - name: Checkout
+        if: github.event_name != 'workflow_dispatch'
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Detect changed services
+      - name: Detect changed paths
+        if: github.event_name != 'workflow_dispatch'
         id: filter
         uses: dorny/paths-filter@v4
         with:
           filters: |
             cart:
               - 'src/cart/**'
-              - '.github/workflows/docker-scan.yaml'
-              - '.hadolint.yaml'
             catalog:
               - 'src/catalog/**'
-              - '.github/workflows/docker-scan.yaml'
-              - '.hadolint.yaml'
             checkout:
               - 'src/checkout/**'
-              - '.github/workflows/docker-scan.yaml'
-              - '.hadolint.yaml'
             orders:
               - 'src/orders/**'
-              - '.github/workflows/docker-scan.yaml'
-              - '.hadolint.yaml'
             ui:
               - 'src/ui/**'
+            java_style:
+              - 'src/misc/style/java/checkstyle.xml'
+            cq_workflow:
+              - '.github/workflows/code-quality.yaml'
+            dep_workflow:
+              - '.github/workflows/dependency-scan.yaml'
+            docker_config:
               - '.github/workflows/docker-scan.yaml'
               - '.hadolint.yaml'
+            sonar_config:
+              - 'sonar-project.properties'
+              - '.github/workflows/sonarqube-scan.yaml'
 
-  code-quality:
-    uses: ./.github/workflows/code-quality.yaml
+      - name: Resolve job targets
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CART: ${{ steps.filter.outputs.cart || 'false' }}
+          CATALOG: ${{ steps.filter.outputs.catalog || 'false' }}
+          CHECKOUT: ${{ steps.filter.outputs.checkout || 'false' }}
+          ORDERS: ${{ steps.filter.outputs.orders || 'false' }}
+          UI: ${{ steps.filter.outputs.ui || 'false' }}
+          JAVA_STYLE: ${{ steps.filter.outputs.java_style || 'false' }}
+          CQ_WORKFLOW: ${{ steps.filter.outputs.cq_workflow || 'false' }}
+          DEP_WORKFLOW: ${{ steps.filter.outputs.dep_workflow || 'false' }}
+          DOCKER_CONFIG: ${{ steps.filter.outputs.docker_config || 'false' }}
+          SONAR_CONFIG: ${{ steps.filter.outputs.sonar_config || 'false' }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            cat <<'EOF' >> "$GITHUB_OUTPUT"
+          services=["cart","catalog","checkout","orders","ui"]
+          run_code_quality=true
+          cq_cart=true
+          cq_orders=true
+          cq_ui=true
+          cq_catalog=true
+          cq_checkout=true
+          run_dependency_scan=true
+          dep_catalog=true
+          dep_checkout=true
+          run_sonar=true
+          EOF
+            exit 0
+          fi
+
+          if [ "$DOCKER_CONFIG" = "true" ]; then
+            services='["cart","catalog","checkout","orders","ui"]'
+          else
+            arr=()
+            if [ "$CART" = "true" ]; then arr+=('"cart"'); fi
+            if [ "$CATALOG" = "true" ]; then arr+=('"catalog"'); fi
+            if [ "$CHECKOUT" = "true" ]; then arr+=('"checkout"'); fi
+            if [ "$ORDERS" = "true" ]; then arr+=('"orders"'); fi
+            if [ "$UI" = "true" ]; then arr+=('"ui"'); fi
+            IFS=','; services="[${arr[*]}]"; unset IFS
+          fi
+
+          cq_cart=false; cq_orders=false; cq_ui=false; cq_catalog=false; cq_checkout=false
+          if [ "$CART" = "true" ] || [ "$JAVA_STYLE" = "true" ] || [ "$CQ_WORKFLOW" = "true" ]; then cq_cart=true; fi
+          if [ "$ORDERS" = "true" ] || [ "$JAVA_STYLE" = "true" ] || [ "$CQ_WORKFLOW" = "true" ]; then cq_orders=true; fi
+          if [ "$UI" = "true" ] || [ "$JAVA_STYLE" = "true" ] || [ "$CQ_WORKFLOW" = "true" ]; then cq_ui=true; fi
+          if [ "$CATALOG" = "true" ] || [ "$CQ_WORKFLOW" = "true" ]; then cq_catalog=true; fi
+          if [ "$CHECKOUT" = "true" ] || [ "$CQ_WORKFLOW" = "true" ]; then cq_checkout=true; fi
+
+          run_code_quality=false
+          if [ "$cq_cart" = "true" ] || [ "$cq_orders" = "true" ] || [ "$cq_ui" = "true" ] || [ "$cq_catalog" = "true" ] || [ "$cq_checkout" = "true" ]; then
+            run_code_quality=true
+          fi
+
+          dep_catalog=false; dep_checkout=false
+          if [ "$CATALOG" = "true" ] || [ "$DEP_WORKFLOW" = "true" ]; then dep_catalog=true; fi
+          if [ "$CHECKOUT" = "true" ] || [ "$DEP_WORKFLOW" = "true" ]; then dep_checkout=true; fi
+
+          run_dependency_scan=false
+          if [ "$dep_catalog" = "true" ] || [ "$dep_checkout" = "true" ]; then
+            run_dependency_scan=true
+          fi
+
+          run_sonar=false
+          if [ "$CART" = "true" ] || [ "$CATALOG" = "true" ] || [ "$CHECKOUT" = "true" ] || [ "$ORDERS" = "true" ] || [ "$UI" = "true" ] || [ "$SONAR_CONFIG" = "true" ]; then
+            run_sonar=true
+          fi
+
+          {
+            echo "services=$services"
+            echo "run_code_quality=$run_code_quality"
+            echo "cq_cart=$cq_cart"
+            echo "cq_orders=$cq_orders"
+            echo "cq_ui=$cq_ui"
+            echo "cq_catalog=$cq_catalog"
+            echo "cq_checkout=$cq_checkout"
+            echo "run_dependency_scan=$run_dependency_scan"
+            echo "dep_catalog=$dep_catalog"
+            echo "dep_checkout=$dep_checkout"
+            echo "run_sonar=$run_sonar"
+          } >> "$GITHUB_OUTPUT"
+
   secret-scanning:
     uses: ./.github/workflows/secret-scan.yaml
     secrets: inherit
+
+  code-quality:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_code_quality == 'true'
+    uses: ./.github/workflows/code-quality.yaml
+    with:
+      cart: ${{ needs.detect-changes.outputs.cq_cart == 'true' }}
+      orders: ${{ needs.detect-changes.outputs.cq_orders == 'true' }}
+      ui: ${{ needs.detect-changes.outputs.cq_ui == 'true' }}
+      catalog: ${{ needs.detect-changes.outputs.cq_catalog == 'true' }}
+      checkout: ${{ needs.detect-changes.outputs.cq_checkout == 'true' }}
+
   dependency-scan:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_dependency_scan == 'true'
     uses: ./.github/workflows/dependency-scan.yaml
+    with:
+      catalog: ${{ needs.detect-changes.outputs.dep_catalog == 'true' }}
+      checkout: ${{ needs.detect-changes.outputs.dep_checkout == 'true' }}
     secrets: inherit
+
   sonar-scan:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.run_sonar == 'true'
     uses: ./.github/workflows/sonarqube-scan.yaml
     secrets: inherit
+
   docker-build-and-push:
     needs: [detect-changes, code-quality, secret-scanning, dependency-scan, sonar-scan]
-    if: success() && needs.detect-changes.outputs.services != '[]'
+    if: |
+      !cancelled() &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
+      needs.detect-changes.outputs.services != '[]'
     uses: ./.github/workflows/docker-scan.yaml
     with:
       push: true

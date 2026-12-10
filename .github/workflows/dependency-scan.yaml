@@ -2,6 +2,15 @@ name: dependency-scan
 
 on:
   workflow_call:
+    inputs:
+      catalog:
+        type: boolean
+        required: false
+        default: true
+      checkout:
+        type: boolean
+        required: false
+        default: true
     secrets:
       NVD_API_KEY:
         required: false
@@ -42,12 +51,14 @@ jobs:
       #   run: ./mvnw --no-transfer-progress dependency-check:check
 
       - name: Setup Go
+        if: inputs.catalog
         uses: actions/setup-go@v6
         with:
           go-version-file: src/catalog/go.mod
           cache: false
 
       - name: Govulncheck (catalog)
+        if: inputs.catalog
         working-directory: src/catalog
         run: |
           set -o pipefail
@@ -59,15 +70,18 @@ jobs:
           "$GOVULNCHECK" ./... | tee reports/catalog-govulncheck.txt
 
       - name: Setup Node.js
+        if: inputs.checkout
         uses: actions/setup-node@v6
         with:
           node-version: '24'
           package-manager-cache: false
 
       - name: Ensure Yarn is installed
+        if: inputs.checkout
         run: command -v yarn >/dev/null 2>&1 || npm install -g yarn@1
 
       - name: Yarn audit (checkout)
+        if: inputs.checkout
         working-directory: src/checkout
         run: |
           mkdir -p reports
