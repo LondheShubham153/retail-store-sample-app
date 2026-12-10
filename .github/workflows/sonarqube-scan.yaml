@@ -46,6 +46,15 @@ jobs:
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
+      - name: Upload SonarQube report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sonarqube-scan-report
+          path: .scannerwork/report-task.txt
+          retention-days: 14
+          if-no-files-found: ignore
+
       - name: Clean up build and scanner artifacts
         if: always()
         run: rm -rf .scannerwork src/cart/target src/orders/target src/ui/target

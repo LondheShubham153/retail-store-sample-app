@@ -70,6 +70,7 @@ jobs:
         with:
           name: trivy-vulnerability-report-${{ matrix.microservices }}
           path: trivy-result-${{ matrix.microservices }}.txt
+          retention-days: 14
           if-no-files-found: ignore
 
       - name: Push image to Docker Hub

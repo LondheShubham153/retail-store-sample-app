@@ -75,7 +75,7 @@ jobs:
           yarn audit | tee reports/checkout-yarn-audit.txt
 
       - name: Upload scan reports
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: dependency-scan-reports
@@ -85,4 +85,9 @@ jobs:
             src/ui/target/dependency-check-report.html
             src/catalog/reports/catalog-govulncheck.txt
             src/checkout/reports/checkout-yarn-audit.txt
+          retention-days: 14
           if-no-files-found: ignore
+
+      - name: Clean up scan reports
+        if: always()
+        run: rm -rf src/catalog/reports src/checkout/reports src/cart/target/dependency-check-report.html src/orders/target/dependency-check-report.html src/ui/target/dependency-check-report.html

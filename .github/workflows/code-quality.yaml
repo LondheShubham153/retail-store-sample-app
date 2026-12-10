@@ -76,6 +76,7 @@ jobs:
         uses: golangci/golangci-lint-action@v9.3.0
         with:
           working-directory: src/catalog
+          args: --output.text.path=stdout --output.sarif.path=golangci-lint.sarif
 
       - name: Setup Node.js
         if: steps.filter.outputs.node == 'true'
@@ -104,4 +105,25 @@ jobs:
       - name: Run Linter (checkout)
         if: steps.filter.outputs.node == 'true'
         working-directory: src/checkout
-        run: yarn lint
+        run: |
+          set -o pipefail
+          mkdir -p reports
+          yarn lint | tee reports/checkout-lint.txt
+
+      - name: Upload code quality reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: code-quality-reports
+          path: |
+            src/cart/target/checkstyle-result.xml
+            src/orders/target/checkstyle-result.xml
+            src/ui/target/checkstyle-result.xml
+            src/catalog/golangci-lint.sarif
+            src/checkout/reports/checkout-lint.txt
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Clean up code quality reports
+        if: always()
+        run: rm -rf src/cart/target/checkstyle-result.xml src/orders/target/checkstyle-result.xml src/ui/target/checkstyle-result.xml src/catalog/golangci-lint.sarif src/checkout/reports
