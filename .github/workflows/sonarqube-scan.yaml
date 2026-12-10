@@ -1,0 +1,40 @@
+name: sonarqube-scan
+
+on:
+  workflow_call:
+    secrets:
+      SONAR_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sonarqube-scan:
+    name: SonarQube Scan
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: 'src/*/pom.xml'
+
+      - name: Compile Java services
+        run: |
+          for service in cart orders ui; do
+            (cd "src/$service" && ./mvnw --no-transfer-progress compile)
+          done
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v8.5.1
+        env:
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
