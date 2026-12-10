@@ -2,6 +2,11 @@ name: docker-scan
 
 on:
   workflow_call:
+    inputs:
+      push:
+        type: boolean
+        required: false
+        default: false
     secrets:
       DOCKERHUB_USERNAME:
         required: true
@@ -58,6 +63,28 @@ jobs:
           path: trivy-result-${{ matrix.microservices }}.txt
           if-no-files-found: ignore
 
-      - name: Clean up built image
+      - name: Push image to Docker Hub
+        if: success() && inputs.push
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          SERVICE: ${{ matrix.microservices }}
+          SHA: ${{ github.sha }}
+        run: |
+          IMAGE="${DOCKERHUB_USERNAME}/retail-store-app-${SERVICE}"
+          docker tag "retail-store-app-${SERVICE}:${SHA}" "${IMAGE}:${SHA}"
+          docker tag "retail-store-app-${SERVICE}:${SHA}" "${IMAGE}:latest"
+          docker push "${IMAGE}:${SHA}"
+          docker push "${IMAGE}:latest"
+
+      - name: Clean up built images
         if: always()
-        run: docker rmi retail-store-app-${{ matrix.microservices }}:${{ github.sha }} || true
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          SERVICE: ${{ matrix.microservices }}
+          SHA: ${{ github.sha }}
+        run: |
+          IMAGE="${DOCKERHUB_USERNAME}/retail-store-app-${SERVICE}"
+          docker rmi "${IMAGE}:${SHA}" "${IMAGE}:latest" 2>/dev/null || true
+          docker rmi "retail-store-app-${SERVICE}:${SHA}" 2>/dev/null || true
+          rm -f "trivy-result-${SERVICE}.txt"
+

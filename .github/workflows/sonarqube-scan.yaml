@@ -38,3 +38,7 @@ jobs:
         env:
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Clean up build and scanner artifacts
+        if: always()
+        run: rm -rf .scannerwork src/cart/target src/orders/target src/ui/target

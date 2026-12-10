@@ -20,9 +20,12 @@ jobs:
   dependency-scan:
     uses: ./.github/workflows/dependency-scan.yaml
     secrets: inherit
-  docker-scan:
-    uses: ./.github/workflows/docker-scan.yaml
-    secrets: inherit
   sonar-scan:
     uses: ./.github/workflows/sonarqube-scan.yaml
+    secrets: inherit
+  docker-build-and-push:
+    needs: [code-quality, secret-scanning, dependency-scan, sonar-scan]
+    uses: ./.github/workflows/docker-scan.yaml
+    with:
+      push: true
     secrets: inherit
