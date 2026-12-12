@@ -38,19 +38,43 @@ jobs:
           dockerfile: src/${{ matrix.microservices }}/Dockerfile
           config: .hadolint.yaml
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+        with:
+          name: builder-${{ matrix.microservices }}
+          keep-state: true
+
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Docker Build
-        working-directory: src/${{ matrix.microservices }}
-        env:
-          DOCKER_BUILDKIT: '1'
-        run: |
-          APK_CACHE_BUST="$(date -u +%Y-%m-%d)"
-          docker build --pull --build-arg "APK_CACHE_BUST=${APK_CACHE_BUST}" -t "retail-store-app-${{ matrix.microservices }}:${{ github.sha }}" .
+      - name: Set build variables
+        id: build-vars
+        run: echo "apk_cache_bust=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/retail-store-app-${{ matrix.microservices }}
+          tags: |
+            type=sha,format=long,prefix=
+            type=raw,value=latest
+
+      - name: Build image for scanning
+        uses: docker/build-push-action@v7
+        with:
+          context: src/${{ matrix.microservices }}
+          push: false
+          load: true
+          pull: true
+          provenance: false
+          build-args: |
+            APK_CACHE_BUST=${{ steps.build-vars.outputs.apk_cache_bust }}
+          tags: retail-store-app-${{ matrix.microservices }}:${{ github.sha }}
+          labels: ${{ steps.meta.outputs.labels }}
 
       - name: Check existing Trivy binary
         id: trivy-check
@@ -89,26 +113,23 @@ jobs:
 
       - name: Push image to Docker Hub
         if: success() && inputs.push
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          SERVICE: ${{ matrix.microservices }}
-          SHA: ${{ github.sha }}
-        run: |
-          IMAGE="${DOCKERHUB_USERNAME}/retail-store-app-${SERVICE}"
-          docker tag "retail-store-app-${SERVICE}:${SHA}" "${IMAGE}:${SHA}"
-          docker tag "retail-store-app-${SERVICE}:${SHA}" "${IMAGE}:latest"
-          docker push "${IMAGE}:${SHA}"
-          docker push "${IMAGE}:latest"
+        uses: docker/build-push-action@v7
+        with:
+          context: src/${{ matrix.microservices }}
+          push: true
+          build-args: |
+            APK_CACHE_BUST=${{ steps.build-vars.outputs.apk_cache_bust }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
+          provenance: mode=max
 
-      - name: Clean up built images
+      - name: Clean up built image and report
         if: always()
         env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           SERVICE: ${{ matrix.microservices }}
           SHA: ${{ github.sha }}
         run: |
-          IMAGE="${DOCKERHUB_USERNAME}/retail-store-app-${SERVICE}"
-          docker rmi "${IMAGE}:${SHA}" "${IMAGE}:latest" 2>/dev/null || true
           docker rmi "retail-store-app-${SERVICE}:${SHA}" 2>/dev/null || true
           rm -f "trivy-result-${SERVICE}.txt"
 
